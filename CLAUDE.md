@@ -26,6 +26,13 @@ AIで下書きするための1ファイルのWebアプリ。
 ## 公開
 - GitHub Pages（https://thappdream.github.io/shoken-note/ 、`main` ブランチのルート）。`git push` すると更新される。
 - PDF などの資料は `.gitignore` で外している。
+- 無料の GitHub Pages なので、サイトはだれでも開ける。`<meta name="robots" content="noindex,nofollow">` で検索に出ないようにしている（児童の記録はサイトには入らない）。
+
+## スマホアプリとして（PWA）
+- `manifest.webmanifest`・`icons/`・`sw.js` で「ホーム画面に追加」して使える。`sw.js` は画面をネット優先・オフライン時はキャッシュ、アイコンとフォントはキャッシュ優先。
+- アイコンや manifest を変えたときは、`sw.js` の `CACHE` の名前（例：`shoken-note-v2`）も変える（変えないと古いものが残る）。
+- ホーム画面から開いたとき（`isStandalone()`）は、バックアップ・CSV を「共有」（`shareOrDownload()`）で保存する。
+- iPhone・iPad では、ホーム画面のアプリと Safari の localStorage が別。引きつぎはバックアップの読みこみで行う。
 - AI には児童の名前を送らない。送るのは、チェックした記録・学年・先生のひとこと・作成ずみの所見だけ。
 
 ## 主な関数
