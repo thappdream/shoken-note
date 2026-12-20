@@ -172,7 +172,9 @@ textarea{width:100%;resize:vertical}
   <header class="top">
     <div class="brand"><h1>児童所見作成ノート</h1><span id="yearLabel"></span></div>
     <div class="top-ctl">
-      <label class="hint" for="termSel">表示する学期</label>
+      <label class="hint" for="sySel">年度</label>
+      <select id="sySel"></select>
+      <label class="hint" for="termSel">学期</label>
       <select id="termSel">
         <option value="1">1学期</option><option value="2">2学期</option><option value="3">3学期</option><option value="all">1年間</option>
       </select>
@@ -354,7 +356,33 @@ function save(){
 
 const ui = { term: termOf(today()), sort:"no", filter:null, qeSel:new Set(), qeTag:"gakushu", openSid:null, doc:null };
 try { const t = localStorage.getItem(KEY + ":term"); if (t) ui.term = t; const s = localStorage.getItem(KEY + ":sort"); if (s) ui.sort = s; } catch(e) {}
-const curSY = syOf(today());
+/* 表示する年度（4月はじまり）。切りかえると、記録・所見・要録がその年度のものになる */
+const nowSY = syOf(today());
+let curSY = nowSY;
+try { const y = +localStorage.getItem(KEY + ":sy"); if (y >= 2000 && y <= 2100) curSY = y; } catch(e) {}
+function syList(){
+  const ys = new Set([nowSY - 1, nowSY, nowSY + 1, curSY]);
+  state.memos.forEach(m => { if (m.date) ys.add(syOf(m.date)); });
+  Object.keys(state.drafts).forEach(k => { const y = +k.split("_")[1]; if (y >= 2000 && y <= 2100) ys.add(y); });
+  return [...ys].sort((a, b) => b - a);
+}
+function renderSY(){
+  $("#sySel").innerHTML = syList().map(y => `<option value="${y}" ${y === curSY ? "selected" : ""}>${y}年度${y === nowSY ? "（今年度）" : ""}</option>`).join("");
+}
+/* 記録の日付の初期値：今年度なら今日、ほかの年度ならその学期のなかの日 */
+function defaultDate(range = ui.term){
+  if (curSY === nowSY) return today();
+  return range === "1" ? `${curSY}-07-15` : range === "2" ? `${curSY}-12-15` : `${curSY + 1}-03-15`;
+}
+function setSY(y){
+  if (!(y >= 2000 && y <= 2100) || y === curSY) return;
+  if (ui.openSid) { flushDraft(); genCtl?.abort(); ui.selMemo = null; }
+  curSY = y;
+  try { localStorage.setItem(KEY + ":sy", String(y)); } catch(_) {}
+  $("#qeDate").value = defaultDate();
+  renderAll();
+  toast(`${y}年度を表示しています`);
+}
 
 /* ---------- helpers ---------- */
 const sortedStudents = () => [...state.students].sort((a,b) => (parseFloat(a.no)||999) - (parseFloat(b.no)||999) || a.name.localeCompare(b.name, "ja"));
@@ -376,7 +404,7 @@ function statusOf(sid, range = ui.term){
   else if (missing.length) note = `${missing.join("・")}の記録がまだ`;
   else if (n < target) note = `あと${target - n}件で十分`;
   else note = "材料は十分です";
-  if (last && daysAgo(last) >= 14 && n > 0) note += `（${daysAgo(last)}日間 記録なし）`;
+  if (curSY === nowSY && last && daysAgo(last) >= 14 && n > 0) note += `（${daysAgo(last)}日間 記録なし）`;
   return {n, tags, missing, lv, last, note};
 }
 const LV = {low:"少ない", mid:"もう少し", ok:"十分"};
@@ -397,6 +425,7 @@ async function copyText(text){
 /* ---------- render: banners ---------- */
 function renderBanners(){
   const b = [];
+  if (curSY !== nowSY) b.push(`<div class="banner backup"><p><b>いまは${curSY}年度の記録と所見を表示しています。</b>今年度（${nowSY}年度）のものを見るときは、年度をもどしてください。</p><button class="btn small" type="button" data-act="nowSY">${nowSY}年度にもどす</button></div>`);
   if (state.sample) b.push(`<div class="banner sample"><p><b>いまは見本のデータ（架空の児童）を表示しています。</b>使い方を試したら、見本を消して自分のクラスを登録してください。</p><button class="btn small" type="button" data-act="clearSample">見本を消してクラスを登録</button></div>`);
   if (!storageOK) b.push(`<div class="banner sample"><p>この画面ではデータを保存できないようです。閉じると記録が消えるので、「クラス・設定」からバックアップを保存してください。</p></div>`);
   else if (!state.sample && state.memos.length >= 5) {
@@ -442,18 +471,18 @@ function renderOverview(){
     + `<span style="flex-basis:100%;height:0"></span><span><b>1</b><b>2</b><b>3</b><b>年</b><b>要</b>＝下書きができた文章（1〜3学期・年間の所見、指導要録）</span>`;
 }
 
-function renderAll(){ renderBanners(); renderQE(); renderOverview(); if (ui.openSid) renderSheet(); }
+function renderAll(){ renderSY(); renderBanners(); renderQE(); renderOverview(); if (ui.openSid) renderSheet(); }
 
 /* ---------- quick entry actions ---------- */
 function saveQE(){
   const text = $("#qeText").value.trim();
-  const date = $("#qeDate").value || today();
+  const date = $("#qeDate").value || defaultDate();
   if (!ui.qeSel.size) { toast("だれのことか、名前を選んでください"); return; }
   if (!text) { toast("キーワードやエピソードを入れてください"); $("#qeText").focus(); return; }
   const n = ui.qeSel.size;
   ui.qeSel.forEach(sid => state.memos.push({id: uid(), sid, date, tag: ui.qeTag, text}));
   save(); ui.qeSel.clear(); $("#qeText").value = "";
-  renderAll(); toast(`${n}人分を記録しました`);
+  renderAll(); toast(syOf(date) === curSY ? `${n}人分を記録しました` : `${n}人分を${syOf(date)}年度の記録として保存しました`);
 }
 
 /* ---------- sheet (student detail) ---------- */
@@ -506,6 +535,7 @@ function renderSheet(resetScroll){
         <div class="chips" id="shTags">${TAGS.map(t => `<button type="button" class="chip" aria-pressed="${(ui.shTag || "gakushu") === t.k}" data-shtag="${t.k}"><span class="dot" style="background:var(${t.c})"></span>${t.l}</button>`).join("")}</div>
         <div class="row">
           <div class="qe-text"><textarea id="shText" rows="2" aria-label="エピソード" placeholder="気づいたこと・エピソード"></textarea></div>
+          <input type="date" id="shDate" value="${defaultDate(range)}" aria-label="日付">
           <button class="btn primary" type="button" data-act="shAdd">記録する</button>
         </div>
       </div>
@@ -851,9 +881,12 @@ document.addEventListener("click", e => {
     case "shAdd": {
       const ta = $("#shText"), text = ta.value.trim();
       if (!text) { toast("エピソードを入れてください"); ta.focus(); break; }
-      const m = {id: uid(), sid: ui.openSid, date: today(), tag: ui.shTag || "gakushu", text};
-      state.memos.push(m); ui.selMemo.add(m.id); save(); renderAll(); toast("記録しました"); break;
+      const date = $("#shDate").value || defaultDate(rangeOf(ui.doc));
+      const m = {id: uid(), sid: ui.openSid, date, tag: ui.shTag || "gakushu", text};
+      state.memos.push(m); ui.selMemo.add(m.id); save(); renderAll();
+      toast(inRange(m, rangeOf(ui.doc)) ? "記録しました" : `記録しました（${syOf(date)}年度${termOf(date)}学期の記録です）`); break;
     }
+    case "nowSY": setSY(nowSY); break;
     case "gen": generate(); break;
     case "stop": genCtl?.abort(); break;
     case "copyOut": copyText($("#out").value); break;
@@ -868,7 +901,8 @@ document.addEventListener("change", e => {
   if (t.id === "yForm") { state.settings.yForm = t.value; save(); }
   if (t.id === "genLen") { storeLen(); updateCC(); }
   if (t.id === "genEasy") { $("#easyWrap").hidden = !t.checked && !$("#outEasy").value; }
-  if (t.id === "termSel") { ui.term = t.value; try { localStorage.setItem(KEY + ":term", ui.term); } catch(_) {} renderAll(); }
+  if (t.id === "sySel") { setSY(+t.value); }
+  if (t.id === "termSel") { ui.term = t.value; try { localStorage.setItem(KEY + ":term", ui.term); } catch(_) {} if (curSY !== nowSY) $("#qeDate").value = defaultDate(); renderAll(); }
   if (t.id === "sortSel") { ui.sort = t.value; try { localStorage.setItem(KEY + ":sort", ui.sort); } catch(_) {} renderOverview(); }
   if (t.id === "importFile" && t.files[0]) {
     const r = new FileReader();
@@ -892,7 +926,7 @@ $("#qeSave").addEventListener("click", saveQE);
 $("#openSettings").addEventListener("click", openSettings);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#sheetRoot").innerHTML) { ui.openSid ? closeSheet() : ($("#sheetRoot").innerHTML = ""); } });
 
-$("#qeDate").value = today();
+$("#qeDate").value = defaultDate();
 $("#termSel").value = ui.term;
 $("#sortSel").value = ui.sort;
 renderAll();

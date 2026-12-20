@@ -14,6 +14,7 @@ AIで下書きするための1ファイルのWebアプリ。
 ## データ
 - ブラウザの localStorage に保存（キー: `shoken-note-v1`）。サーバーには送らない。
 - 構造: `{ students:[{id,no,name}], memos:[{id,sid,date,tag,text}], drafts:{"<sid>_<年度>_<1|2|3|all|yoroku>": {text,easy,extra,updated}}, settings:{...}, lastBackup }`
+- 年度（4月はじまり）は画面上の「年度」で切りかえる（`curSY`、`setSY()`）。選んだ年度は `shoken-note-v1:sy` に覚える。今年度は `nowSY`。記録・所見・要録は年度ごとに分かれて見える（児童の名簿は年度で分けていない）。
 - バックアップは JSON ファイルの書き出し・読みこみ。CSV で所見の一覧を書き出せる。
 
 ## AI での文章づくり
