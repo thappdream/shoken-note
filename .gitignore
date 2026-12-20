@@ -1,0 +1,5 @@
+# 資料（公開しない）
+*.pdf
+
+# macOS
+.DS_Store

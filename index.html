@@ -1,0 +1,892 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>児童所見作成ノート</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Zen+Maru+Gothic:wght@500;700&display=swap">
+<style>
+/* レイアウト: 上に「さっと記録」、下に児童カードの一覧（素材の集まりぐあい）。児童を押すと右からシートが出る */
+:root{
+  --bg:#f6f7f4; --paper:#ffffff; --fg:#23302b; --muted:#66746d; --line:#dde3dd;
+  --accent:#2f5d8a; --accent-ink:#ffffff; --accent-soft:#e6eef6;
+  --low:#c2412d; --low-soft:#fbe9e5; --mid:#b07a12; --mid-soft:#fbf1dc; --ok:#2e7d55; --ok-soft:#e3f2e9;
+  --t1:#2f5d8a; --t2:#2e7d55; --t3:#c25a83; --t4:#8a6a2f; --t5:#6b5bb5; --t6:#2b8b94; --t7:#c2712d;
+  --shadow:0 1px 2px rgba(30,45,40,.06),0 4px 14px rgba(30,45,40,.06);
+  --f-display:"Zen Maru Gothic","Hiragino Maru Gothic ProN","BIZ UDPGothic",sans-serif;
+  --f-body:"BIZ UDPGothic","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#161b19; --paper:#1f2623; --fg:#e7ece9; --muted:#9aa8a1; --line:#33403b;
+  --accent:#7fb0e0; --accent-ink:#0f1a24; --accent-soft:#22313f;
+  --low:#f08b77; --low-soft:#3a2420; --mid:#e2b45a; --mid-soft:#382e1b; --ok:#6fcf9b; --ok-soft:#1c3328;
+  --t1:#7fb0e0; --t2:#6fcf9b; --t3:#e88db3; --t4:#d1b17a; --t5:#a99bf0; --t6:#6cc9d2; --t7:#eba36b;
+  --shadow:0 1px 2px rgba(0,0,0,.3); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#161b19; --paper:#1f2623; --fg:#e7ece9; --muted:#9aa8a1; --line:#33403b;
+  --accent:#7fb0e0; --accent-ink:#0f1a24; --accent-soft:#22313f;
+  --low:#f08b77; --low-soft:#3a2420; --mid:#e2b45a; --mid-soft:#382e1b; --ok:#6fcf9b; --ok-soft:#1c3328;
+  --t1:#7fb0e0; --t2:#6fcf9b; --t3:#e88db3; --t4:#d1b17a; --t5:#a99bf0; --t6:#6cc9d2; --t7:#eba36b;
+  --shadow:0 1px 2px rgba(0,0,0,.3); color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.7;padding:0 16px 48px}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:var(--f-display);font-weight:700;margin:0;line-height:1.35;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:8px 14px;min-height:40px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.btn.small{min-height:32px;padding:4px 10px;font-size:13px}
+.btn.danger{color:var(--low)}
+.btn:disabled{opacity:.5;cursor:default}
+
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding-block:18px 4px}
+.brand{display:flex;align-items:baseline;gap:10px;flex:1 1 auto;min-width:0}
+.brand h1{font-size:26px;color:var(--accent)}
+.brand span{color:var(--muted);font-size:13px}
+.top-ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+select,input[type=text],input[type=date],input[type=number],textarea{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:40px}
+textarea{width:100%;resize:vertical}
+
+.banner{border-radius:12px;padding:12px 14px;display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;font-size:14px}
+.banner.sample{background:var(--mid-soft);border:1px solid var(--mid)}
+.banner.backup{background:var(--accent-soft);border:1px solid var(--line)}
+.banner p{margin:0;flex:1 1 260px}
+
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+.panel-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.panel-head h2{font-size:19px;flex:1 1 auto}
+.hint{color:var(--muted);font-size:13px}
+
+.qe{display:grid;gap:12px}
+.label{font-size:12px;letter-spacing:.06em;color:var(--muted);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:5px 12px;font-size:14px;min-height:34px;display:inline-flex;align-items:center;gap:6px}
+.chip .no{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.chip[aria-pressed="true"] .no{color:inherit;opacity:.8}
+.chip .dot{width:8px;height:8px;border-radius:50%;flex:none}
+.chip[aria-pressed="true"] .dot{box-shadow:0 0 0 2px var(--accent-ink)}
+.chip.st-low{border-color:var(--low)}
+.chip.phrase{background:transparent;border-style:dashed;font-size:13px;min-height:30px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.row > *{min-width:0}
+.qe-text{flex:1 1 320px}
+.qe-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+.summary{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.sum{flex:1 1 140px;border-radius:12px;padding:10px 14px;border:1px solid transparent;text-align:left;background:var(--bg)}
+.sum b{font-family:var(--f-display);font-size:26px;font-variant-numeric:tabular-nums;margin-right:4px}
+.sum.low{background:var(--low-soft);border-color:var(--low);color:var(--low)}
+.sum.mid{background:var(--mid-soft);color:var(--mid)}
+.sum.ok{background:var(--ok-soft);color:var(--ok)}
+.sum[aria-pressed="true"]{outline:3px solid currentColor;outline-offset:1px}
+.sum small{display:block;font-size:12px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.card{text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:14px;padding:12px 14px 12px 16px;display:grid;gap:6px;position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--ok)}
+.card.low::before{background:var(--low)} .card.mid::before{background:var(--mid)}
+.card.low{background:var(--low-soft)}
+.card:hover{border-color:var(--accent)}
+.card-top{display:flex;align-items:baseline;gap:8px}
+.card-top .no{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;width:1.8em}
+.card-top .nm{font-weight:700;font-size:16px;flex:1;min-width:0;overflow-wrap:anywhere}
+.count{font-family:var(--f-display);font-size:22px;font-variant-numeric:tabular-nums}
+.count small{font-size:12px;color:var(--muted);margin-left:2px}
+.cov{display:flex;gap:3px}
+.cov i{flex:1;height:7px;border-radius:3px;background:var(--line)}
+.card-note{font-size:12px;color:var(--muted);min-height:1.4em}
+.card.low .card-note{color:var(--low)} .card.mid .card-note{color:var(--mid)}
+.docs{display:flex;gap:4px;align-items:center;font-size:11px;color:var(--muted)}
+.docs b{font-weight:400;border:1px solid var(--line);border-radius:5px;padding:0 5px;line-height:18px;background:var(--paper)}
+.docs b.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);margin-top:12px}
+.legend span{display:inline-flex;gap:5px;align-items:center}
+.legend i{width:14px;height:7px;border-radius:3px;display:inline-block}
+.legend b{font-weight:400;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);border-radius:5px;padding:0 5px;line-height:16px;font-size:11px}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+
+.scrim{position:fixed;inset:0;background:rgba(20,30,26,.45);z-index:20}
+.sheet{position:fixed;top:0;right:0;bottom:0;width:min(660px,100%);background:var(--bg);z-index:21;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 16px) 18px calc(env(safe-area-inset-bottom,0px) + 32px);box-shadow:-8px 0 30px rgba(0,0,0,.15);display:flex;flex-direction:column;gap:16px}
+.sheet-head{display:flex;align-items:center;gap:10px}
+.sheet-head h2{font-size:22px;flex:1;min-width:0}
+.pill{border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.pill.low{background:var(--low-soft);color:var(--low)} .pill.mid{background:var(--mid-soft);color:var(--mid)} .pill.ok{background:var(--ok-soft);color:var(--ok)}
+.seg{display:flex;flex-wrap:wrap;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--paper)}
+.seg button{flex:1 1 auto;border:none;background:none;padding:9px 12px;font-size:14px;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;line-height:1.3;min-width:72px}
+.seg button:last-child{border-right:none}
+.seg button small{font-size:10.5px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.seg button[aria-pressed="true"] small{color:inherit;opacity:.85}
+.memos{display:flex;flex-direction:column;gap:8px;list-style:none;margin:0;padding:0}
+.memo{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:start;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.memo input[type=checkbox]{width:18px;height:18px;margin-top:4px}
+.memo-meta{font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tagname{display:inline-flex;align-items:center;gap:5px;font-weight:700}
+.tagname i{width:8px;height:8px;border-radius:50%}
+.memo-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.memo .del{border:none;background:none;color:var(--muted);font-size:13px;padding:4px}
+.memo .del:hover{color:var(--low)}
+.gen{display:grid;gap:12px}
+.gen-title{display:grid;gap:2px}
+.gen-title small{color:var(--muted);font-size:12px}
+.opts{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center}
+.opts label{display:inline-flex;gap:6px;align-items:center;font-size:14px}
+.lenbox{display:inline-flex;gap:6px 8px;align-items:center;flex-wrap:wrap;font-size:14px}
+.lenbox .chip{min-height:30px;padding:2px 10px}
+.parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 14px}
+.parts label{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;line-height:1.5}
+.parts input{margin-top:3px}
+.out-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.cc{font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted)}
+.cc.over{color:var(--low)} .cc.good{color:var(--ok)}
+.out{min-height:170px;line-height:1.9;font-size:15.5px}
+.status{font-size:13px;color:var(--muted);min-height:1.4em}
+.privacy{font-size:12px;color:var(--muted);background:var(--paper);border:1px dashed var(--line);border-radius:10px;padding:8px 12px}
+.note-y{font-size:13px;background:var(--accent-soft);border-radius:10px;padding:8px 12px}
+
+.set-grid{display:grid;gap:18px}
+.set-grid section{display:grid;gap:8px}
+.set-grid h3{font-size:16px}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:13px}
+
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 20px);background:var(--fg);color:var(--bg);padding:10px 18px;border-radius:999px;z-index:40;font-size:14px;box-shadow:var(--shadow)}
+@media (max-width:560px){
+  .brand h1{font-size:22px}
+  .panel{padding:14px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .seg button{min-width:30%}
+}
+@media (prefers-reduced-motion:no-preference){
+  .sheet{animation:slide .22s ease-out}
+  @keyframes slide{from{transform:translateX(30px);opacity:.6}to{transform:none;opacity:1}}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><h1>児童所見作成ノート</h1><span id="yearLabel"></span></div>
+    <div class="top-ctl">
+      <label class="hint" for="termSel">表示する学期</label>
+      <select id="termSel">
+        <option value="1">1学期</option><option value="2">2学期</option><option value="3">3学期</option><option value="all">1年間</option>
+      </select>
+      <button class="btn" id="openSettings" type="button">クラス・設定</button>
+    </div>
+  </header>
+
+  <div id="banners"></div>
+
+  <section class="panel" aria-labelledby="qeTitle">
+    <div class="panel-head">
+      <h2 id="qeTitle">さっと記録</h2>
+      <span class="hint">気づいたことを一言でOK。あとで所見の材料になります。</span>
+    </div>
+    <div class="qe">
+      <div>
+        <div class="label">だれのこと？（何人でも選べます）</div>
+        <div class="chips" id="qeStudents"></div>
+      </div>
+      <div>
+        <div class="label">どんな場面？</div>
+        <div class="chips" id="qeTags"></div>
+      </div>
+      <div>
+        <div class="label">よく使うことば（押すと入ります）</div>
+        <div class="chips" id="qePhrases"></div>
+      </div>
+      <div class="row">
+        <div class="qe-text">
+          <label class="label" for="qeText">キーワード・エピソード</label>
+          <textarea id="qeText" rows="2" placeholder="例：算数で、自分の考えを図にかいて友だちに説明していた"></textarea>
+        </div>
+        <div>
+          <label class="label" for="qeDate">日付</label><br>
+          <input type="date" id="qeDate">
+        </div>
+      </div>
+      <div class="qe-actions">
+        <button class="btn primary" id="qeSave" type="button">記録する</button>
+        <span class="hint">Ctrl＋Enter（Macは⌘＋Enter）でも記録できます</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="ovTitle">
+    <div class="panel-head">
+      <h2 id="ovTitle">所見の材料の集まりぐあい</h2>
+      <select id="sortSel" aria-label="ならびかえ">
+        <option value="no">出席番号順</option>
+        <option value="few">材料が少ない順</option>
+      </select>
+    </div>
+    <div class="summary" id="summary"></div>
+    <div class="grid" id="grid"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+</div>
+
+<div id="sheetRoot"></div>
+<div id="toastRoot"></div>
+
+<script>
+(() => {
+const KEY = "shoken-note-v1";
+const TAGS = [
+  {k:"gakushu", l:"学習", c:"--t1"},
+  {k:"seikatsu", l:"生活", c:"--t2"},
+  {k:"yujin", l:"友だち", c:"--t3"},
+  {k:"kakari", l:"係・当番", c:"--t4"},
+  {k:"gyoji", l:"行事", c:"--t5"},
+  {k:"tokugi", l:"得意・興味", c:"--t6"},
+  {k:"seicho", l:"成長・変化", c:"--t7"}
+];
+const TAGMAP = Object.fromEntries(TAGS.map(t => [t.k, t]));
+const PHRASES = {
+  gakushu:["進んで発表した","ていねいにノートを書いた","最後まであきらめずに取り組んだ","友だちに考えを説明した","音読が上手になった","漢字の練習をこつこつ続けた"],
+  seikatsu:["元気なあいさつ","時間を守って行動した","整理整とんができる","忘れ物が減った","けじめをつけて行動した"],
+  yujin:["困っている友だちを助けた","やさしく声をかけた","トラブルを話し合いで解決した","いろいろな友だちと遊んでいた"],
+  kakari:["責任をもって仕事をした","もくもくとそうじをした","工夫して係活動をした","給食当番をきちんとした"],
+  gyoji:["運動会で全力を出した","発表会で堂々とセリフを言った","校外学習で班をまとめた"],
+  tokugi:["絵をかくのが得意","生き物にくわしい","読書が好き","工作が得意"],
+  seicho:["前より自信がついた","日本語での発言が増えた","苦手なことに挑戦した","自分から話しかけるようになった"]
+};
+/* つくる文章の種類 */
+const DOCS = [
+  {k:"1", short:"1", tab:"1学期", sub:"通知表", kind:"t", title:"1学期の所見", sub2:"通知表・保護者向け"},
+  {k:"2", short:"2", tab:"2学期", sub:"通知表", kind:"t", title:"2学期の所見", sub2:"通知表・保護者向け"},
+  {k:"3", short:"3", tab:"3学期", sub:"通知表", kind:"t", title:"3学期の所見", sub2:"通知表・保護者向け"},
+  {k:"all", short:"年", tab:"年間", sub:"通知表", kind:"t", title:"年間の所見", sub2:"通知表・1年間のまとめ・保護者向け"},
+  {k:"yoroku", short:"要", tab:"指導要録", sub:"総合所見", kind:"y", title:"総合所見及び指導上参考となる諸事項", sub2:"指導要録・様式2・教員向けの公的記録"}
+];
+const DOCMAP = Object.fromEntries(DOCS.map(d => [d.k, d]));
+const YPARTS = [
+  {k:"gaku", l:"各教科・外国語活動・総合的な学習の時間の学習に関する所見"},
+  {k:"toku", l:"特別活動に関する事実及び所見"},
+  {k:"kodo", l:"行動に関する所見（行動の記録の項目に関連づけて）"},
+  {k:"tokucho", l:"特徴・特技、表彰、ボランティア活動など指導上参考となる諸事項"},
+  {k:"shien", l:"日本語指導など、特別な指導・支援の状況"},
+  {k:"sogo", l:"成長の状況にかかわる総合的な所見"}
+];
+const LEN_T = [150,200,250,300], LEN_Y = [100,150,200,250,300];
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+const pad = n => String(n).padStart(2, "0");
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today = () => ymd(new Date());
+const md = s => { const [, m, d] = s.split("-"); return `${+m}/${+d}`; };
+const syOf = s => { const [y, m] = s.split("-").map(Number); return m >= 4 ? y : y - 1; };
+const termOf = s => { const m = +s.split("-")[1]; return m >= 4 && m <= 8 ? "1" : m >= 9 ? "2" : "3"; };
+const daysAgo = s => Math.floor((new Date(today()) - new Date(s)) / 86400000);
+const countChars = s => (s || "").replace(/\s/g, "").length;
+
+/* ---------- state ---------- */
+function sampleState(){
+  const students = [["1","あおい"],["2","いつき"],["3","さくら"],["4","そうた"],["5","ひなた"],["6","マリア"],["7","ゆうと"],["8","りん"]]
+    .map(([no, name]) => ({id: uid(), no, name}));
+  const S = Object.fromEntries(students.map(s => [s.name, s.id]));
+  const base = new Date(); const sepStart = new Date(base.getFullYear(), 8, 1);
+  const d = n => { const x = new Date(base); x.setDate(x.getDate() - n); if (termOf(ymd(base)) === "2" && x < sepStart) return ymd(sepStart); return ymd(x); };
+  const m = (name, ago, tag, text) => ({id: uid(), sid: S[name], date: d(ago), tag, text});
+  return {
+    v:1, sample:true, students,
+    memos:[
+      m("あおい",30,"gakushu","算数の「かけ算の筆算」で、まちがえた問題を自分で見直して直していた"),
+      m("あおい",24,"yujin","休み時間、一人でいた転入生を遊びにさそっていた"),
+      m("あおい",18,"kakari","生き物係。毎朝メダカのえさやりを忘れずにしている"),
+      m("あおい",12,"gyoji","運動会のリレーでバトンパスの練習を何度もくり返した"),
+      m("あおい",8,"seikatsu","朝の会で、元気なあいさつでクラスを明るくしている"),
+      m("あおい",4,"gakushu","国語の音読発表で、登場人物の気持ちを考えて声の大きさを工夫"),
+      m("あおい",1,"seicho","前は手をあげなかったが、今週は3回発表した"),
+      m("いつき",20,"tokugi","電車にとてもくわしい。路線図を休み時間にかいている"),
+      m("さくら",28,"gakushu","理科の観察カードを細かくていねいに書いている"),
+      m("さくら",21,"gakushu","社会の調べ学習で、図書室の本を3冊使ってまとめた"),
+      m("さくら",15,"tokugi","絵をかくのが得意。学級旗のデザインを考えた"),
+      m("さくら",9,"gyoji","運動会の応援ポスターを中心になって作った"),
+      m("さくら",3,"gakushu","漢字テストで100点。毎日の練習を続けている"),
+      m("ひなた",26,"seikatsu","帰りのしたくが早くなり、友だちを手伝う余裕も"),
+      m("ひなた",17,"kakari","給食当番で、配ぜん台をすみずみまでふいていた"),
+      m("ひなた",10,"yujin","ドッジボールのルールでもめたとき、話し合いを提案した"),
+      m("ひなた",5,"gakushu","算数で分からないところを休み時間に質問しにきた"),
+      m("マリア",29,"seicho","日本語での発言が増え、「わかりました」と自分から言えた"),
+      m("マリア",22,"gakushu","国語で、ひらがなの「は」と「わ」の使い分けができるようになった"),
+      m("マリア",16,"yujin","となりの席の子に、ポルトガル語のあいさつを教えていた"),
+      m("マリア",11,"seikatsu","連絡帳を毎日自分で書いて出せている"),
+      m("マリア",6,"gyoji","運動会のダンスを、動画を見て家でも練習してきた"),
+      m("マリア",2,"gakushu","算数の文章問題を、絵にかいて考えることができた"),
+      m("ゆうと",19,"seikatsu","落ちていたごみを何も言わずに拾っていた"),
+      m("ゆうと",7,"tokugi","工作が得意。牛乳パックで本格的な車を作った"),
+      m("りん",27,"gakushu","グループ学習で、司会としてみんなの意見をまとめた"),
+      m("りん",20,"seikatsu","整理整とんが上手。机の中がいつもきれい"),
+      m("りん",13,"kakari","図書係として、おすすめの本のポップを作った"),
+      m("りん",7,"yujin","けがをした友だちを保健室まで付きそった"),
+      m("りん",2,"seicho","苦手だった鉄棒で、さか上がりができるようになった")
+    ],
+    drafts:{}, settings:{target:5, grade:"3", lenT:200, lenY:150, easy:false}, lastBackup:null
+  };
+}
+const DEF_SETTINGS = {target:5, grade:"", lenT:200, lenY:150, easy:false, yForm:"list", yParts:YPARTS.map(p => p.k), useRefs:true};
+function emptyState(){ return {v:1, sample:false, students:[], memos:[], drafts:{}, settings:{...DEF_SETTINGS}, lastBackup:null}; }
+function normalize(st){
+  st.settings = Object.assign({...DEF_SETTINGS}, st.settings || {});
+  if (st.settings.length && !st.settings.lenTset) { st.settings.lenT = st.settings.length; st.settings.lenTset = true; }
+  if (!Array.isArray(st.settings.yParts)) st.settings.yParts = YPARTS.map(p => p.k);
+  st.drafts = st.drafts || {};
+  return st;
+}
+
+let state;
+try { const raw = localStorage.getItem(KEY); state = raw ? JSON.parse(raw) : null; } catch(e) { state = null; }
+if (!state || !Array.isArray(state.students)) state = sampleState();
+normalize(state);
+let storageOK = true;
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(state)); storageOK = true; }
+  catch(e) { storageOK = false; }
+}
+
+const ui = { term: termOf(today()), sort:"no", filter:null, qeSel:new Set(), qeTag:"gakushu", openSid:null, doc:null };
+try { const t = localStorage.getItem(KEY + ":term"); if (t) ui.term = t; const s = localStorage.getItem(KEY + ":sort"); if (s) ui.sort = s; } catch(e) {}
+const curSY = syOf(today());
+
+/* ---------- helpers ---------- */
+const sortedStudents = () => [...state.students].sort((a,b) => (parseFloat(a.no)||999) - (parseFloat(b.no)||999) || a.name.localeCompare(b.name, "ja"));
+const rangeOf = doc => (doc === "yoroku" || doc === "all") ? "all" : doc;  // 記録をどの範囲から集めるか
+function inRange(m, range){ if (syOf(m.date) !== curSY) return false; return range === "all" || termOf(m.date) === range; }
+function rangeMemos(sid, range){ return state.memos.filter(m => m.sid === sid && inRange(m, range)).sort((a,b) => b.date.localeCompare(a.date)); }
+function statusOf(sid, range = ui.term){
+  const ms = rangeMemos(sid, range), n = ms.length;
+  const base = Math.max(1, +state.settings.target || 5);
+  const target = range === "all" ? base * 2 : base;   // 1年間は学期の2倍を目安に
+  const tags = new Set(ms.map(m => m.tag));
+  const missing = []; if (!tags.has("gakushu")) missing.push("学習"); if (!tags.has("seikatsu")) missing.push("生活");
+  const lowLine = Math.max(2, Math.ceil(target / 2));
+  const lv = n < lowLine ? "low" : (n < target || missing.length) ? "mid" : "ok";
+  const last = ms[0]?.date || null;
+  let note = "";
+  if (n === 0) note = "まだ記録がありません";
+  else if (lv === "low") note = `あと${target - n}件くらいほしい`;
+  else if (missing.length) note = `${missing.join("・")}の記録がまだ`;
+  else if (n < target) note = `あと${target - n}件で十分`;
+  else note = "材料は十分です";
+  if (last && daysAgo(last) >= 14 && n > 0) note += `（${daysAgo(last)}日間 記録なし）`;
+  return {n, tags, missing, lv, last, note};
+}
+const LV = {low:"少ない", mid:"もう少し", ok:"十分"};
+const rangeLabel = r => r === "all" ? `${curSY}年度 1年間` : `${curSY}年度 ${r}学期`;
+const termLabel = () => rangeLabel(ui.term);
+const draftKey = (sid, doc) => `${sid}_${curSY}_${doc}`;
+const draftOf = (sid, doc) => state.drafts[draftKey(sid, doc)] || {};
+
+function toast(msg){
+  const r = $("#toastRoot"); r.innerHTML = `<div class="toast" role="status">${esc(msg)}</div>`;
+  clearTimeout(toast.t); toast.t = setTimeout(() => r.innerHTML = "", 2200);
+}
+async function copyText(text){
+  try { await navigator.clipboard.writeText(text); toast("コピーしました"); }
+  catch(e) { toast("コピーできませんでした。文章を選んでコピーしてください"); }
+}
+
+/* ---------- render: banners ---------- */
+function renderBanners(){
+  const b = [];
+  if (state.sample) b.push(`<div class="banner sample"><p><b>いまは見本のデータ（架空の児童）を表示しています。</b>使い方を試したら、見本を消して自分のクラスを登録してください。</p><button class="btn small" type="button" data-act="clearSample">見本を消してクラスを登録</button></div>`);
+  if (!storageOK) b.push(`<div class="banner sample"><p>この画面ではデータを保存できないようです。閉じると記録が消えるので、「クラス・設定」からバックアップを保存してください。</p></div>`);
+  else if (!state.sample && state.memos.length >= 5) {
+    const days = state.lastBackup ? Math.floor((Date.now() - state.lastBackup) / 86400000) : null;
+    if (days === null || days >= 14) b.push(`<div class="banner backup"><p>記録はこの端末のブラウザだけに保存されています。${days === null ? "まだバックアップがありません。" : `最後のバックアップから${days}日たちました。`}念のためファイルに保存しておきましょう。</p><button class="btn small" type="button" data-act="backup">バックアップを保存</button></div>`);
+  }
+  $("#banners").innerHTML = b.join("");
+  $("#banners").hidden = !b.length;
+}
+
+/* ---------- render: quick entry ---------- */
+function renderQE(){
+  const ss = sortedStudents();
+  $("#qeStudents").innerHTML = ss.length ? ss.map(s => {
+    const st = statusOf(s.id);
+    return `<button type="button" class="chip ${st.lv === "low" ? "st-low" : ""}" aria-pressed="${ui.qeSel.has(s.id)}" data-sid="${s.id}" title="${esc(LV[st.lv])}（${st.n}件）"><span class="no">${esc(s.no)}</span>${esc(s.name)}</button>`;
+  }).join("") : `<span class="hint">「クラス・設定」から児童を登録すると、ここに名前が出ます。</span>`;
+  $("#qeTags").innerHTML = TAGS.map(t => `<button type="button" class="chip" aria-pressed="${ui.qeTag === t.k}" data-tag="${t.k}"><span class="dot" style="background:var(${t.c})"></span>${t.l}</button>`).join("");
+  $("#qePhrases").innerHTML = (PHRASES[ui.qeTag] || []).map(p => `<button type="button" class="chip phrase" data-phrase="${esc(p)}">＋ ${esc(p)}</button>`).join("");
+}
+
+/* ---------- render: overview ---------- */
+function renderOverview(){
+  $("#yearLabel").textContent = termLabel();
+  const ss = sortedStudents();
+  const list = ss.map(s => ({s, st: statusOf(s.id)}));
+  const cnt = {low:0, mid:0, ok:0}; list.forEach(x => cnt[x.st.lv]++);
+  $("#summary").innerHTML = ss.length ? ["low","mid","ok"].map(k =>
+    `<button type="button" class="sum ${k}" data-filter="${k}" aria-pressed="${ui.filter === k}"><b>${cnt[k]}</b>人 ${LV[k]}<small>${k === "low" ? "まず記録したい児童" : k === "mid" ? "あと少し、または場面にかたより" : "所見を書く準備ができています"}</small></button>`).join("") : "";
+  let shown = ui.filter ? list.filter(x => x.st.lv === ui.filter) : list;
+  if (ui.sort === "few") shown = [...shown].sort((a,b) => a.st.n - b.st.n || (a.st.last || "").localeCompare(b.st.last || ""));
+  $("#grid").innerHTML = !ss.length
+    ? `<div class="empty" style="grid-column:1/-1">まだ児童が登録されていません。<br><button class="btn primary" type="button" data-act="settings" style="margin-top:10px">クラスの児童を登録する</button></div>`
+    : !shown.length ? `<div class="empty" style="grid-column:1/-1">この条件にあてはまる児童はいません。</div>`
+    : shown.map(({s, st}) => `
+      <button type="button" class="card ${st.lv}" data-open="${s.id}" aria-label="${esc(s.name)}の記録と所見をひらく">
+        <div class="card-top"><span class="no">${esc(s.no)}</span><span class="nm">${esc(s.name)}</span><span class="count">${st.n}<small>件</small></span></div>
+        <div class="cov">${TAGS.map(t => `<i title="${t.l}" style="${st.tags.has(t.k) ? `background:var(${t.c})` : ""}"></i>`).join("")}</div>
+        <div class="card-note">${esc(st.note)}</div>
+        <div class="docs" aria-label="作成ずみの文章">${DOCS.map(d => `<b class="${draftOf(s.id, d.k).text ? "on" : ""}" title="${esc(d.tab)}${d.kind === "y" ? "（指導要録）" : "の所見"}：${draftOf(s.id, d.k).text ? "下書きあり" : "まだ"}">${d.short}</b>`).join("")}</div>
+      </button>`).join("");
+  $("#legend").innerHTML = `<span>色のバー＝記録がある場面：</span>` + TAGS.map(t => `<span><i style="background:var(${t.c})"></i>${t.l}</span>`).join("")
+    + `<span style="flex-basis:100%;height:0"></span><span><b>1</b><b>2</b><b>3</b><b>年</b><b>要</b>＝下書きができた文章（1〜3学期・年間の所見、指導要録）</span>`;
+}
+
+function renderAll(){ renderBanners(); renderQE(); renderOverview(); if (ui.openSid) renderSheet(); }
+
+/* ---------- quick entry actions ---------- */
+function saveQE(){
+  const text = $("#qeText").value.trim();
+  const date = $("#qeDate").value || today();
+  if (!ui.qeSel.size) { toast("だれのことか、名前を選んでください"); return; }
+  if (!text) { toast("キーワードやエピソードを入れてください"); $("#qeText").focus(); return; }
+  const n = ui.qeSel.size;
+  ui.qeSel.forEach(sid => state.memos.push({id: uid(), sid, date, tag: ui.qeTag, text}));
+  save(); ui.qeSel.clear(); $("#qeText").value = "";
+  renderAll(); toast(`${n}人分を記録しました`);
+}
+
+/* ---------- sheet (student detail) ---------- */
+let genCtl = null;
+function flushDraft(){ if (saveDraft.t) { clearTimeout(saveDraft.t); saveDraft.t = null; saveDraft(); } }
+function closeSheet(){ flushDraft(); genCtl?.abort(); ui.openSid = null; $("#sheetRoot").innerHTML = ""; renderOverview(); }
+function openSheet(sid){ ui.openSid = sid; ui.doc = ui.term; ui.selMemo = null; renderSheet(true); }
+function switchDoc(doc){
+  if (doc === ui.doc) return;
+  flushDraft(); genCtl?.abort();
+  const oldRange = rangeOf(ui.doc); ui.doc = doc;
+  if (rangeOf(doc) !== oldRange) ui.selMemo = null;
+  renderSheet();
+}
+function refsFor(sid, doc){
+  if (doc !== "all" && doc !== "yoroku") return [];
+  const keys = doc === "all" ? ["1","2","3"] : ["1","2","3","all"];
+  return keys.map(k => ({k, text: draftOf(sid, k).text})).filter(r => r.text && r.text.trim());
+}
+
+function renderSheet(resetScroll){
+  const s = state.students.find(x => x.id === ui.openSid);
+  if (!s) { closeSheet(); return; }
+  const doc = DOCMAP[ui.doc] || DOCS[0], range = rangeOf(doc.k), isY = doc.kind === "y";
+  const st = statusOf(s.id, range), ms = rangeMemos(s.id, range);
+  if (!ui.selMemo) ui.selMemo = new Set(ms.map(m => m.id));
+  const dr = draftOf(s.id, doc.k);
+  const lens = isY ? LEN_Y : LEN_T, len = +(isY ? state.settings.lenY : state.settings.lenT) || lens[1];
+  const refs = refsFor(s.id, doc.k);
+  const grade = state.settings.grade;
+  const prevScroll = resetScroll ? 0 : ($(".sheet")?.scrollTop || 0);
+  $("#sheetRoot").innerHTML = `
+  <div class="scrim" data-act="close"></div>
+  <aside class="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle">
+    <div class="sheet-head">
+      <h2 id="shTitle"><span class="hint" style="font-size:15px">${esc(s.no)}</span> ${esc(s.name)}</h2>
+      <span class="pill ${st.lv}" title="${esc(rangeLabel(range))}の記録">${LV[st.lv]}・${st.n}件</span>
+      <button class="btn small" type="button" data-act="close">とじる</button>
+    </div>
+
+    <div>
+      <div class="label" style="margin-bottom:6px">つくる文章をえらぶ</div>
+      <div class="seg" role="group" aria-label="つくる文章">${DOCS.map(d => `<button type="button" data-doc="${d.k}" aria-pressed="${d.k === doc.k}">${d.tab}<small>${d.sub}${draftOf(s.id, d.k).text ? "・済" : ""}</small></button>`).join("")}</div>
+    </div>
+    <div class="hint">${esc(rangeLabel(range))}の記録を使います。${esc(st.note)}</div>
+
+    <section class="panel">
+      <div class="panel-head"><h3>記録を足す</h3></div>
+      <div class="qe">
+        <div class="chips" id="shTags">${TAGS.map(t => `<button type="button" class="chip" aria-pressed="${(ui.shTag || "gakushu") === t.k}" data-shtag="${t.k}"><span class="dot" style="background:var(${t.c})"></span>${t.l}</button>`).join("")}</div>
+        <div class="row">
+          <div class="qe-text"><textarea id="shText" rows="2" aria-label="エピソード" placeholder="気づいたこと・エピソード"></textarea></div>
+          <button class="btn primary" type="button" data-act="shAdd">記録する</button>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="panel-head"><h3 style="flex:1">${range === "all" ? "1年間の記録" : `${range}学期の記録`}</h3><span class="hint">チェックした記録を使います</span>
+        ${ms.length ? `<button class="btn small" type="button" data-act="selAll">${ms.every(m => ui.selMemo.has(m.id)) ? "チェックを全部はずす" : "全部チェック"}</button>` : ""}</div>
+      ${ms.length ? `<ul class="memos">${ms.map(m => { const t = TAGMAP[m.tag] || TAGS[0]; return `
+        <li class="memo">
+          <input type="checkbox" data-sel="${m.id}" ${ui.selMemo.has(m.id) ? "checked" : ""} aria-label="文章に使う">
+          <div style="min-width:0">
+            <div class="memo-meta"><span class="tagname"><i style="background:var(${t.c})"></i>${t.l}</span><span>${md(m.date)}${range === "all" ? `（${termOf(m.date)}学期）` : ""}</span></div>
+            <div class="memo-text">${esc(m.text)}</div>
+          </div>
+          <button type="button" class="del" data-del="${m.id}" aria-label="この記録を消す">消す</button>
+        </li>`; }).join("")}</ul>` : `<div class="empty panel">${range === "all" ? "この1年間" : "この学期"}の記録はまだありません。上の「記録を足す」から書いてみましょう。</div>`}
+    </section>
+
+    <section class="panel gen">
+      <div class="gen-title"><h3>${isY ? `指導要録　${esc(doc.title)}${grade ? `（第${esc(grade)}学年）` : ""}` : esc(doc.title)}</h3><small>${esc(doc.sub2)}</small></div>
+      ${isY ? `<div class="note-y">指導要録は次の担任や進学先が読む公的な記録なので、「〜である」「〜した」の常体で、事実と所見を簡潔に書きます。${grade ? "" : "「クラス・設定」で学年をえらぶと、第◯学年として書きます。"}</div>` : ""}
+      <div class="opts">
+        <span class="lenbox"><label for="genLen">文字数</label>
+          <input type="number" id="genLen" min="30" max="1000" step="10" value="${len}" inputmode="numeric" style="width:6em"> 字くらい
+          <span class="chips">${lens.map(n => `<button type="button" class="chip phrase" data-len="${n}">${n}</button>`).join("")}</span>
+        </span>
+        ${isY ? `<label>書き方
+          <select id="yForm"><option value="list" ${state.settings.yForm === "list" ? "selected" : ""}>項目ごとに「・」で書く</option><option value="prose" ${state.settings.yForm === "prose" ? "selected" : ""}>ひとつの文章で書く</option></select>
+        </label>` : `<label><input type="checkbox" id="genEasy" ${state.settings.easy ? "checked" : ""}> やさしい日本語版もつくる</label>`}
+        ${refs.length ? `<label><input type="checkbox" id="useRefs" ${state.settings.useRefs ? "checked" : ""}> 作成ずみの所見（${refs.map(r => DOCMAP[r.k].tab).join("・")}）も参考にする</label>` : ""}
+      </div>
+      ${isY ? `<div><div class="label" style="margin-bottom:6px">入れる内容（記録があるものだけ書きます）</div>
+        <div class="parts">${YPARTS.map(p => `<label><input type="checkbox" data-ypart="${p.k}" ${state.settings.yParts.includes(p.k) ? "checked" : ""}>${esc(p.l)}</label>`).join("")}</div></div>` : ""}
+      <label class="label" for="genExtra">先生からのひとこと（任意）</label>
+      <textarea id="genExtra" rows="2" placeholder="${isY ? "例：日本語指導（週2時間・取り出し）を受けている。2学期から学級での発言が増えた" : doc.k === "all" ? "例：1年間で、自信をもって発表できるようになった成長を伝えたい" : "例：友だちとの関わりの成長を特に伝えたい"}">${esc(dr.extra || "")}</textarea>
+      <div class="row">
+        <button class="btn primary" type="button" id="genBtn" data-act="gen">${dr.text ? "別の案をつくる" : isY ? "記録から要録の文章をつくる" : "記録から所見をつくる"}</button>
+        <button class="btn" type="button" id="genStop" data-act="stop" hidden>止める</button>
+      </div>
+      <div class="status" id="genStatus" role="status"></div>
+
+      <div class="out-head"><label class="label" for="out">${isY ? "要録の文章" : "所見"}（自由に直せます・自動で保存）</label><span class="cc" id="cc"></span></div>
+      <textarea id="out" class="out" placeholder="ここに下書きが入ります。自分で書いてもかまいません。">${esc(dr.text || "")}</textarea>
+      <div class="row"><button class="btn small" type="button" data-act="copyOut">コピー</button></div>
+
+      ${isY ? "" : `<div id="easyWrap" ${dr.easy || state.settings.easy ? "" : "hidden"}>
+        <div class="out-head"><label class="label" for="outEasy">やさしい日本語版（保護者へ説明するとき用）</label></div>
+        <textarea id="outEasy" class="out" style="min-height:120px">${esc(dr.easy || "")}</textarea>
+        <div class="row" style="margin-top:8px"><button class="btn small" type="button" data-act="copyEasy">やさしい日本語版をコピー</button></div>
+      </div>`}
+      <div class="privacy">AIに送るのは、チェックした記録・学年・先生のひとこと${refs.length ? "・作成ずみの所見" : ""}だけです。児童の名前は送りません。記録の中に名前を書いた場合はそのまま送られるので、気になるときは記録を直してください。できた文章は必ず先生の目で確認してください。</div>
+    </section>
+  </aside>`;
+  $(".sheet").scrollTop = prevScroll;
+  updateCC();
+}
+function readLen(){
+  const n = Math.round(+$("#genLen")?.value);
+  return n >= 30 && n <= 1000 ? n : 0;
+}
+function storeLen(){
+  const n = readLen(); if (!n) return;
+  if (DOCMAP[ui.doc]?.kind === "y") state.settings.lenY = n; else state.settings.lenT = n;
+  save();
+}
+function updateCC(){
+  const out = $("#out"); if (!out) return;
+  const n = countChars(out.value), len = readLen() || 200;
+  const cc = $("#cc");
+  cc.textContent = n ? `${n}字 ／ 目安${len}字` : `目安${len}字`;
+  cc.className = "cc" + (!n ? "" : Math.abs(n - len) <= len * 0.12 ? " good" : n > len * 1.12 ? " over" : "");
+}
+function saveDraft(){
+  const sid = ui.openSid; if (!sid || !$("#out")) return;
+  state.drafts[draftKey(sid, ui.doc)] = { text: $("#out").value, easy: $("#outEasy")?.value || "", extra: $("#genExtra")?.value || "", updated: Date.now() };
+  save();
+}
+
+function memoLines(memos, withTerm){
+  return memos.slice().sort((a,b) => a.date.localeCompare(b.date))
+    .map(m => `- ${md(m.date)}${withTerm ? `（${termOf(m.date)}学期）` : ""}［${(TAGMAP[m.tag] || TAGS[0]).l}］${m.text}`).join("\n");
+}
+function refsBlock(refs){
+  if (!refs.length) return "";
+  return `\n\nこれまでに作成した所見（参考。そのまま写さず、内容を生かす）：\n` + refs.map(r => `［${DOCMAP[r.k].tab}${r.k === "all" ? "の所見" : "の所見"}］${r.text.trim()}`).join("\n");
+}
+function buildTsuuchiPrompt(doc, memos, len, easy, extra, refs){
+  const grade = state.settings.grade ? `小学${state.settings.grade}年生` : "小学生";
+  const isYear = doc.k === "all";
+  const term = isYear ? "学年末（1年間のまとめ）" : `${doc.k}学期`;
+  return `あなたは日本の小学校で長く担任をしてきた教師です。下の「日ごろの記録」をもとに、通知表の所見を書いてください。
+
+対象：${grade}・${term}の通知表
+文字数：${len}字程度（${Math.round(len*0.9)}〜${Math.round(len*1.1)}字。句読点をふくむ）
+
+書き方：
+- 「〜しました」「〜しています」などの、です・ます調。保護者が読んで、お子さんのよさや成長が具体的に伝わる、あたたかく丁寧な文章にする。
+${isYear ? `- 1年間をふり返る文章にする。年度のはじめと比べてどのように成長したかが伝わるよう、時期による変化にふれる。
+- 特に心に残るエピソードを1〜2つ選んで具体的に書き、そのよさを価値づける。
+- 最後に、次の学年への期待や励ましを一文入れる。` : `- 記録の中からエピソードを1〜2つ選んで具体的に書き、その行動から見えるよさ（意欲・思いやり・責任感・ねばり強さなど）を価値づける。
+- 最後に、これからへの期待や励ましを一文入れる。`}
+- 学習面と生活面の記録があれば、両方にふれる。
+- 否定的な言い方はしない。課題にふれるときは「〜できるよう支援していきます」など前向きに書く。
+- 児童の名前や「〇〇さん」は書かない。ほかの児童の名前も書かない。
+- 記録にないことを作らない。
+- 見出し・箇条書き・かぎかっこでの強調は使わず、一段落で書く。
+${easy ? `
+続けて、日本語を学んでいる保護者に向けて、同じ内容を「やさしい日本語」で書いてください（短い文で、むずかしい言葉や熟語は言いかえる、です・ます調、文字数は気にしなくてよい）。
+` : ""}
+出力の形（これ以外は何も書かない）：
+【所見】
+（本文）${easy ? `
+【やさしい日本語】
+（本文）` : ""}
+
+日ごろの記録：
+${memoLines(memos, isYear)}${refsBlock(refs)}${extra ? `
+
+担任からのひとこと（参考にする）：${extra}` : ""}`;
+}
+function buildYorokuPrompt(memos, len, form, parts, extra, refs){
+  const g = state.settings.grade;
+  const partLines = YPARTS.filter(p => parts.includes(p.k)).map((p, i) => `${i + 1}. ${p.l}`).join("\n");
+  return `あなたは日本の公立小学校の担任です。下の「1年間の記録」をもとに、小学校児童指導要録（様式2 指導に関する記録）の「総合所見及び指導上参考となる諸事項」の欄${g ? `（第${g}学年）` : ""}に書く文章を作成してください。
+
+この欄について：
+- 次の学年の担任や進学先の学校が、指導の参考にするための公的な記録である。保護者向けの文章ではない。
+- 児童のよさや可能性、1年間の成長の様子を中心に、事実にもとづいて簡潔・客観的に書く。
+- 指導上配慮が必要なことがあれば、事実と、効果のあった指導・支援の方法を客観的に書く（否定的・主観的な評価やレッテルになる言い方はしない）。
+
+書き方：
+- 常体（「〜である」「〜した」「〜している」）で書く。です・ます調や「〜ですね」は使わない。
+- 文字数：${len}字程度（${Math.round(len*0.85)}〜${Math.round(len*1.1)}字。記号・句読点をふくむ）。欄が小さいので、短い言葉で要点をまとめる。
+- ${form === "list" ? "内容ごとに行を分け、各行の頭に「・」をつけて書く。見出しや番号はつけない。" : "ひとつの文章（一段落）で書く。見出し・箇条書きは使わない。"}
+- 次の内容のうち、記録から書けるものだけを入れる（記録がない内容は書かない）：
+${partLines}
+- 行動に関する所見は、必要に応じて「基本的な生活習慣」「健康・体力の向上」「自主・自律」「責任感」「創意工夫」「思いやり・協力」「生命尊重・自然愛護」「勤労・奉仕」「公正・公平」「公共心・公徳心」の観点と関連づける。
+- 児童の名前や「〇〇さん」「本児」は書かない。ほかの児童の名前も書かない。
+- 記録にないことを作らない。
+
+出力の形（これ以外は何も書かない）：
+【要録】
+（本文）
+
+1年間の記録：
+${memoLines(memos, true)}${refsBlock(refs)}${extra ? `
+
+担任からのひとこと（参考にする）：${extra}` : ""}`;
+}
+function parseOut(text){
+  let main = text, easy = "";
+  const i = text.indexOf("【やさしい日本語】");
+  if (i >= 0) { main = text.slice(0, i); easy = text.slice(i + 9); }
+  main = main.replace(/^\s*【[^】]{1,10}】\s*/, "").trim();
+  return { main, easy: easy.trim() };
+}
+async function generate(){
+  const sid = ui.openSid, doc = DOCMAP[ui.doc], isY = doc.kind === "y";
+  const memos = rangeMemos(sid, rangeOf(doc.k)).filter(m => ui.selMemo.has(m.id));
+  const status = $("#genStatus");
+  const refs = ($("#useRefs")?.checked) ? refsFor(sid, doc.k) : [];
+  if (!memos.length && !refs.length) { status.textContent = "文章に使う記録をひとつ以上チェックしてください。"; return; }
+  const sample = await (window.claude?.use?.("sample")?.catch(() => null) ?? null);
+  if (!sample) { status.textContent = "この画面ではAIの文章づくりが使えません。記録を見ながら、下の欄に直接書くことができます。"; return; }
+  const len = readLen(); if (!len) { status.textContent = "文字数は30〜1000字の数字で入れてください。"; $("#genLen").focus(); return; }
+  const extra = $("#genExtra").value.trim();
+  const easy = !isY && $("#genEasy").checked;
+  let prompt;
+  if (isY) {
+    const parts = state.settings.yParts;
+    if (!parts.length) { status.textContent = "「入れる内容」をひとつ以上えらんでください。"; return; }
+    state.settings.lenY = len; state.settings.yForm = $("#yForm").value;
+    prompt = buildYorokuPrompt(memos, len, state.settings.yForm, parts, extra, refs);
+  } else {
+    state.settings.lenT = len; state.settings.easy = easy;
+    if (easy) $("#easyWrap").hidden = false;
+    prompt = buildTsuuchiPrompt(doc, memos, len, easy, extra, refs);
+  }
+  save();
+  genCtl?.abort(); genCtl = new AbortController();
+  const myDoc = doc.k;
+  const btn = $("#genBtn"), stop = $("#genStop");
+  btn.disabled = true; stop.hidden = false;
+  status.textContent = memos.length < 3 ? "考えています…（記録が少ないので、短めの内容になるかもしれません）" : "考えています…（30秒ほどかかることがあります）";
+  const live = () => ui.openSid === sid && ui.doc === myDoc && $("#out");
+  try {
+    const { text, truncated } = await sample(prompt, {
+      signal: genCtl.signal, cache: false,
+      onText: ({ text }) => {
+        if (!live()) return;
+        const p = parseOut(text);
+        $("#out").value = p.main; if (easy) $("#outEasy").value = p.easy;
+        $("#genStatus").textContent = "書いています…"; updateCC();
+      }
+    });
+    if (live()) {
+      const p = parseOut(text);
+      $("#out").value = p.main; if (easy) $("#outEasy").value = p.easy;
+      saveDraft(); updateCC(); renderOverview();
+      $("#genStatus").textContent = truncated ? "途中で切れてしまいました。文字数を少なくして、もう一度ためしてください。" : "できました。内容を確かめて、必要なところを直してください。";
+      $("#genBtn").textContent = "別の案をつくる";
+      const segSmall = document.querySelector(`[data-doc="${myDoc}"] small`); if (segSmall && !segSmall.textContent.includes("済")) segSmall.textContent += "・済";
+    }
+  } catch(e) {
+    if (!live()) return;
+    const msg = {
+      cancelled: "止めました。",
+      not_granted: "AIの利用が許可されなかったため、文章づくりは使えません。下の欄に直接書くことができます。",
+      sampling_disabled: "このアカウントではAIの文章づくりが使えません。",
+      rate_limited: "いま混み合っています。少し時間をおいて、もう一度押してください。",
+      session_expired: "もう一度サインインしてから、ためしてください。",
+      refused: "この内容では文章をつくれませんでした。記録の書き方を少し変えて、ためしてください。"
+    }[e?.code] || "うまくつくれませんでした。もう一度押してください。";
+    $("#genStatus").textContent = msg;
+    if (e?.code === "refused") { $("#out").value = ""; }
+    else if (e?.text) { const p = parseOut(e.text); $("#out").value = p.main; }
+    updateCC();
+  } finally {
+    if (live()) { $("#genBtn").disabled = false; $("#genStop").hidden = true; }
+  }
+}
+
+/* ---------- settings sheet ---------- */
+function openSettings(){
+  ui.openSid = null;
+  const roster = sortedStudents().map(s => `${s.no} ${s.name}`).join("\n");
+  $("#sheetRoot").innerHTML = `
+  <div class="scrim" data-act="closeSet"></div>
+  <aside class="sheet" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <div class="sheet-head"><h2 id="setTitle">クラス・設定</h2><button class="btn small" type="button" data-act="closeSet">とじる</button></div>
+    <div class="set-grid">
+      <section class="panel">
+        <h3>クラスの児童</h3>
+        <p class="hint" style="margin:0">1行に1人、「出席番号 呼び名」の形で書きます。呼び名は、ニックネームや名字だけでもかまいません。行を消すと、その児童の記録も消えます。</p>
+        <textarea id="roster" rows="10" class="mono" placeholder="1 あおい&#10;2 いつき&#10;3 さくら">${esc(roster)}</textarea>
+        <div class="row"><button class="btn primary" type="button" data-act="saveRoster">児童の名前を保存</button></div>
+      </section>
+      <section class="panel">
+        <h3>所見づくりの設定</h3>
+        <div class="opts">
+          <label>学年 <select id="setGrade"><option value="">指定しない</option>${[1,2,3,4,5,6].map(g => `<option value="${g}" ${String(state.settings.grade) === String(g) ? "selected" : ""}>${g}年生</option>`).join("")}</select></label>
+          <label>「十分」とする記録の数（1学期あたり） <input type="number" id="setTarget" min="2" max="20" value="${esc(state.settings.target)}" style="width:5em"> 件</label>
+        </div>
+        <p class="hint" style="margin:0">記録がこの数の半分より少ないと「少ない」、この数に届かないか学習・生活のどちらかの記録がないと「もう少し」になります。「1年間」を表示したときは、この数の2倍を目安にします。</p>
+        <div class="row"><button class="btn" type="button" data-act="saveSettings">設定を保存</button></div>
+      </section>
+      <section class="panel">
+        <h3>バックアップ</h3>
+        <p class="hint" style="margin:0">記録はこの端末のブラウザだけに保存されます。ブラウザのデータを消すと記録も消えるので、ときどきファイルに保存してください。別の端末で使うときも、このファイルを読みこみます。</p>
+        <div class="row">
+          <button class="btn primary" type="button" data-act="backup">バックアップを保存</button>
+          <label class="btn" for="importFile" style="display:inline-flex;align-items:center">バックアップを読みこむ</label>
+          <input type="file" id="importFile" accept=".json,application/json" hidden>
+        </div>
+        <div class="hint" id="backupStatus">${state.lastBackup ? `最後のバックアップ：${new Date(state.lastBackup).toLocaleDateString("ja-JP")}` : "まだバックアップがありません"}</div>
+      </section>
+      <section class="panel">
+        <h3>所見の一覧を書き出す</h3>
+        <p class="hint" style="margin:0">${curSY}年度の1〜3学期の所見・年間の所見・指導要録の文章を、児童ごとに1行の表（CSV）にして保存します。Excelや校務システムへのはりつけに使えます。</p>
+        <div class="row"><button class="btn" type="button" data-act="exportCsv">所見の一覧（CSV）を保存</button></div>
+      </section>
+      <section class="panel">
+        <h3>データを消す</h3>
+        <div class="row" id="wipeRow"><button class="btn danger" type="button" data-act="wipeAsk">すべての記録と児童を消す</button></div>
+      </section>
+    </div>
+  </aside>`;
+}
+
+async function saveFile(filename, data){
+  const dl = await (window.claude?.use?.("downloads")?.catch(() => null) ?? null);
+  if (!dl) { toast("この画面ではファイルを保存できません"); return false; }
+  try { await dl.save({ filename, data }); return true; }
+  catch(e) { if (e?.code !== "declined") toast("保存できませんでした"); return false; }
+}
+async function backup(){
+  const ok = await saveFile(`児童所見作成ノート_バックアップ_${today()}.json`, JSON.stringify(state, null, 1));
+  if (ok) { state.lastBackup = Date.now(); save(); toast("バックアップを保存しました"); renderBanners(); const bs = $("#backupStatus"); if (bs) bs.textContent = `最後のバックアップ：${new Date().toLocaleDateString("ja-JP")}`; }
+}
+async function exportCsv(){
+  const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const rows = [["出席番号","名前","1学期の所見","2学期の所見","3学期の所見","年間の所見","指導要録 総合所見及び指導上参考となる諸事項","やさしい日本語版（年間）"]];
+  sortedStudents().forEach(s => rows.push([s.no, s.name, ...DOCS.map(d => draftOf(s.id, d.k).text || ""), draftOf(s.id, "all").easy || ""]));
+  const csv = "\uFEFF" + rows.map(r => r.map(q).join(",")).join("\r\n");
+  if (await saveFile(`所見一覧_${curSY}年度.csv`, csv)) toast("所見の一覧を保存しました");
+}
+function saveRoster(){
+  const lines = $("#roster").value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const parsed = lines.map((l, i) => { const m = l.match(/^(\d+)[\s　.、,:：]*(.+)$/); return m ? {no: m[1], name: m[2].trim()} : {no: String(i + 1), name: l}; });
+  const next = parsed.map(p => {
+    const ex = state.students.find(s => s.name === p.name) || state.students.find(s => s.no === p.no && !parsed.some(q => q.name === s.name));
+    return { id: ex ? ex.id : uid(), no: p.no, name: p.name };
+  });
+  const keep = new Set(next.map(s => s.id));
+  state.students = next;
+  state.memos = state.memos.filter(m => keep.has(m.sid));
+  save(); renderAll(); toast(`${next.length}人を保存しました`);
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click", e => {
+  const t = e.target.closest("button,[data-act]"); if (!t) return;
+  const d = t.dataset;
+  if (d.sid) { ui.qeSel.has(d.sid) ? ui.qeSel.delete(d.sid) : ui.qeSel.add(d.sid); t.setAttribute("aria-pressed", ui.qeSel.has(d.sid)); return; }
+  if (d.tag) { ui.qeTag = d.tag; renderQE(); return; }
+  if (d.phrase) { const ta = $("#qeText"); ta.value = (ta.value.trim() ? ta.value.trim() + "。" : "") + d.phrase; ta.focus(); return; }
+  if (d.filter) { ui.filter = ui.filter === d.filter ? null : d.filter; renderOverview(); return; }
+  if (d.open) { openSheet(d.open); return; }
+  if (d.doc) { switchDoc(d.doc); return; }
+  if (d.len) { $("#genLen").value = d.len; storeLen(); updateCC(); return; }
+  if (d.shtag) { ui.shTag = d.shtag; document.querySelectorAll("[data-shtag]").forEach(b => b.setAttribute("aria-pressed", b.dataset.shtag === d.shtag)); return; }
+  if (d.del) { state.memos = state.memos.filter(m => m.id !== d.del); save(); renderAll(); toast("記録を消しました"); return; }
+  switch (d.act) {
+    case "close": closeSheet(); break;
+    case "closeSet": $("#sheetRoot").innerHTML = ""; break;
+    case "settings": openSettings(); break;
+    case "clearSample": state = emptyState(); save(); ui.qeSel.clear(); renderAll(); openSettings(); break;
+    case "backup": backup(); break;
+    case "exportCsv": exportCsv(); break;
+    case "saveRoster": saveRoster(); break;
+    case "saveSettings": state.settings.grade = $("#setGrade").value; state.settings.target = Math.min(20, Math.max(2, +$("#setTarget").value || 5)); save(); renderAll(); toast("設定を保存しました"); break;
+    case "wipeAsk": $("#wipeRow").innerHTML = `<span class="hint" style="flex:1 1 200px">本当に消しますか？元にはもどせません。</span><button class="btn danger" type="button" data-act="wipe">消す</button><button class="btn" type="button" data-act="wipeCancel">やめる</button>`; break;
+    case "wipeCancel": $("#wipeRow").innerHTML = `<button class="btn danger" type="button" data-act="wipeAsk">すべての記録と児童を消す</button>`; break;
+    case "wipe": state = emptyState(); save(); ui.qeSel.clear(); renderAll(); openSettings(); toast("すべて消しました"); break;
+    case "selAll": {
+      const ms = rangeMemos(ui.openSid, rangeOf(ui.doc));
+      const all = ms.every(m => ui.selMemo.has(m.id));
+      ms.forEach(m => all ? ui.selMemo.delete(m.id) : ui.selMemo.add(m.id));
+      renderSheet(); break;
+    }
+    case "shAdd": {
+      const ta = $("#shText"), text = ta.value.trim();
+      if (!text) { toast("エピソードを入れてください"); ta.focus(); break; }
+      const m = {id: uid(), sid: ui.openSid, date: today(), tag: ui.shTag || "gakushu", text};
+      state.memos.push(m); ui.selMemo.add(m.id); save(); renderAll(); toast("記録しました"); break;
+    }
+    case "gen": generate(); break;
+    case "stop": genCtl?.abort(); break;
+    case "copyOut": copyText($("#out").value); break;
+    case "copyEasy": copyText($("#outEasy").value); break;
+  }
+});
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.dataset.sel) { t.checked ? ui.selMemo.add(t.dataset.sel) : ui.selMemo.delete(t.dataset.sel); }
+  if (t.dataset.ypart) { const s = new Set(state.settings.yParts); t.checked ? s.add(t.dataset.ypart) : s.delete(t.dataset.ypart); state.settings.yParts = YPARTS.map(p => p.k).filter(k => s.has(k)); save(); }
+  if (t.id === "useRefs") { state.settings.useRefs = t.checked; save(); }
+  if (t.id === "yForm") { state.settings.yForm = t.value; save(); }
+  if (t.id === "genLen") { storeLen(); updateCC(); }
+  if (t.id === "genEasy") { $("#easyWrap").hidden = !t.checked && !$("#outEasy").value; }
+  if (t.id === "termSel") { ui.term = t.value; try { localStorage.setItem(KEY + ":term", ui.term); } catch(_) {} renderAll(); }
+  if (t.id === "sortSel") { ui.sort = t.value; try { localStorage.setItem(KEY + ":sort", ui.sort); } catch(_) {} renderOverview(); }
+  if (t.id === "importFile" && t.files[0]) {
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const d = JSON.parse(r.result);
+        if (!Array.isArray(d.students) || !Array.isArray(d.memos)) throw 0;
+        state = normalize(Object.assign(emptyState(), d)); state.sample = false; save(); renderAll(); openSettings();
+        toast(`読みこみました（児童${state.students.length}人・記録${state.memos.length}件）`);
+      } catch(_) { toast("このファイルは読みこめませんでした"); }
+    };
+    r.readAsText(t.files[0]);
+  }
+});
+document.addEventListener("input", e => {
+  if (e.target.id === "genLen") { updateCC(); return; }
+  if (["out","outEasy","genExtra"].includes(e.target.id)) { updateCC(); clearTimeout(saveDraft.t); saveDraft.t = setTimeout(() => { saveDraft.t = null; saveDraft(); renderOverview(); }, 400); }
+});
+$("#qeText").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); saveQE(); } });
+$("#qeSave").addEventListener("click", saveQE);
+$("#openSettings").addEventListener("click", openSettings);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#sheetRoot").innerHTML) { ui.openSid ? closeSheet() : ($("#sheetRoot").innerHTML = ""); } });
+
+$("#qeDate").value = today();
+$("#termSel").value = ui.term;
+$("#sortSel").value = ui.sort;
+renderAll();
+})();
+</script>
+
+</body>
+</html>
