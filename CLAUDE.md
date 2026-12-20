@@ -19,7 +19,12 @@ AIで下書きするための1ファイルのWebアプリ。
 ## AI での文章づくり
 - claude.ai の Artifact 上で動くことを前提に、`window.claude.use("sample")` で Claude を呼んでいる。
 - ファイルの保存には `window.claude.use("downloads")` を使う。
-- Artifact の外（ローカルでファイルを開いたとき）は、この2つが使えず、画面に「使えません」と表示される。これは想定どおり。
+- Artifact の外（GitHub Pages やローカルでファイルを開いたとき）は、AI の文章づくりは使えず、画面に「使えません」と表示される。これは想定どおり。
+- ファイルの保存（バックアップ・CSV）は、Artifact の外ではブラウザのふつうのダウンロード（`downloadFile()`）で保存する。
+
+## 公開
+- GitHub Pages（https://thappdream.github.io/shoken-note/ 、`main` ブランチのルート）。`git push` すると更新される。
+- PDF などの資料は `.gitignore` で外している。
 - AI には児童の名前を送らない。送るのは、チェックした記録・学年・先生のひとこと・作成ずみの所見だけ。
 
 ## 主な関数
