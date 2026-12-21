@@ -20,7 +20,7 @@ AIで下書きするための1ファイルのWebアプリ。
 ## AI での文章づくり
 - claude.ai の Artifact 上で動くことを前提に、`window.claude.use("sample")` で Claude を呼んでいる。
 - ファイルの保存には `window.claude.use("downloads")` を使う。
-- Artifact の外（GitHub Pages やローカルでファイルを開いたとき）は、AI の文章づくりは使えず、画面に「使えません」と表示される。これは想定どおり。
+- Artifact の外（GitHub Pages・ホーム画面のアプリ・ローカル）では AI を直接呼べない（`hasAI()` が false）。そのときは同じ指示文をクリップボードにコピーし（`showManual()`）、先生が claude.ai のチャットに貼って、答えを「claude.ai の答えを貼りつける」欄に貼ると `applyPaste()` で所見の欄に入る。`parseOut()` は前おき・```・** を取りのぞく。
 - ファイルの保存（バックアップ・CSV）は、Artifact の外ではブラウザのふつうのダウンロード（`downloadFile()`）で保存する。
 
 ## 公開

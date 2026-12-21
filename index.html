@@ -158,6 +158,11 @@ textarea{width:100%;resize:vertical}
 .status{font-size:13px;color:var(--muted);min-height:1.4em}
 .privacy{font-size:12px;color:var(--muted);background:var(--paper);border:1px dashed var(--line);border-radius:10px;padding:8px 12px}
 .note-y{font-size:13px;background:var(--accent-soft);border-radius:10px;padding:8px 12px}
+.manual{display:grid;gap:10px;background:var(--accent-soft);border:1px dashed var(--accent);border-radius:12px;padding:12px 14px}
+.manual .steps{margin:0;padding-left:1.4em;font-size:14px;display:grid;gap:4px}
+.manual a{color:var(--accent);font-weight:700}
+.manual summary{cursor:pointer;font-size:13px;color:var(--muted)}
+.manual details textarea{margin-top:6px}
 
 .set-grid{display:grid;gap:18px}
 .set-grid section{display:grid;gap:8px}
@@ -297,6 +302,8 @@ const md = s => { const [, m, d] = s.split("-"); return `${+m}/${+d}`; };
 const syOf = s => { const [y, m] = s.split("-").map(Number); return m >= 4 ? y : y - 1; };
 const termOf = s => { const m = +s.split("-")[1]; return m >= 4 && m <= 8 ? "1" : m >= 9 ? "2" : "3"; };
 const daysAgo = s => Math.floor((new Date(today()) - new Date(s)) / 86400000);
+/* claude.ai の Artifact の中（AI をそのまま呼べる）かどうか */
+const hasAI = () => typeof window.claude?.use === "function";
 const countChars = s => (s || "").replace(/\s/g, "").length;
 
 /* ---------- state ---------- */
@@ -522,7 +529,7 @@ function renderSheet(resetScroll){
   const dr = draftOf(s.id, doc.k);
   const lens = isY ? LEN_Y : LEN_T, len = +(isY ? state.settings.lenY : state.settings.lenT) || lens[1];
   const refs = refsFor(s.id, doc.k);
-  const grade = state.settings.grade;
+  const grade = state.settings.grade, aiOK = hasAI();
   const prevScroll = resetScroll ? 0 : ($(".sheet")?.scrollTop || 0);
   $("#sheetRoot").innerHTML = `
   <div class="scrim" data-act="close"></div>
@@ -583,10 +590,24 @@ function renderSheet(resetScroll){
       <label class="label" for="genExtra">先生からのひとこと（任意）</label>
       <textarea id="genExtra" rows="2" placeholder="${isY ? "例：日本語指導（週2時間・取り出し）を受けている。2学期から学級での発言が増えた" : doc.k === "all" ? "例：1年間で、自信をもって発表できるようになった成長を伝えたい" : "例：友だちとの関わりの成長を特に伝えたい"}">${esc(dr.extra || "")}</textarea>
       <div class="row">
-        <button class="btn primary" type="button" id="genBtn" data-act="gen">${dr.text ? "別の案をつくる" : isY ? "記録から要録の文章をつくる" : "記録から所見をつくる"}</button>
+        <button class="btn primary" type="button" id="genBtn" data-act="gen">${!aiOK ? "AIへの指示文をつくってコピー" : dr.text ? "別の案をつくる" : isY ? "記録から要録の文章をつくる" : "記録から所見をつくる"}</button>
         <button class="btn" type="button" id="genStop" data-act="stop" hidden>止める</button>
       </div>
       <div class="status" id="genStatus" role="status"></div>
+      <div class="manual" id="manual" hidden>
+        <ol class="steps">
+          <li>AIへの指示文をコピーしました。<a href="https://claude.ai/new" target="_blank" rel="noopener">claude.ai をひらく</a>（新しいチャット）</li>
+          <li>チャットの欄に貼りつけて、送ります。</li>
+          <li>できた答えを全部コピーして下の欄に貼りつけ、「${isY ? "要録" : "所見"}の欄に入れる」を押します。</li>
+        </ol>
+        <details id="promptBox"><summary>指示文を見る・もう一度コピーする</summary>
+          <textarea id="promptText" rows="8" readonly class="mono" aria-label="AIへの指示文"></textarea>
+          <div class="row" style="margin-top:6px"><button class="btn small" type="button" data-act="copyPrompt">指示文をコピー</button></div>
+        </details>
+        <label class="label" for="pasteIn">claude.ai の答えを貼りつける</label>
+        <textarea id="pasteIn" rows="4" placeholder="「【${isY ? "要録" : "所見"}】」から始まる答えを、ここに貼りつけます"></textarea>
+        <div class="row"><button class="btn primary" type="button" data-act="applyPaste">${isY ? "要録" : "所見"}の欄に入れる</button></div>
+      </div>
 
       <div class="out-head"><label class="label" for="out">${isY ? "要録の文章" : "所見"}（自由に直せます・自動で保存）</label><span class="cc" id="cc"></span></div>
       <textarea id="out" class="out" placeholder="ここに下書きが入ります。自分で書いてもかまいません。">${esc(dr.text || "")}</textarea>
@@ -597,7 +618,7 @@ function renderSheet(resetScroll){
         <textarea id="outEasy" class="out" style="min-height:120px">${esc(dr.easy || "")}</textarea>
         <div class="row" style="margin-top:8px"><button class="btn small" type="button" data-act="copyEasy">やさしい日本語版をコピー</button></div>
       </div>`}
-      <div class="privacy">AIに送るのは、チェックした記録・学年・先生のひとこと${refs.length ? "・作成ずみの所見" : ""}だけです。児童の名前は送りません。記録の中に名前を書いた場合はそのまま送られるので、気になるときは記録を直してください。できた文章は必ず先生の目で確認してください。</div>
+      <div class="privacy">${aiOK ? "AIに送る" : "AIへの指示文に入る"}のは、チェックした記録・学年・先生のひとこと${refs.length ? "・作成ずみの所見" : ""}だけです。児童の名前は${aiOK ? "送りません" : "入りません"}。記録の中に名前を書いた場合はそのまま${aiOK ? "送られる" : "入る"}ので、気になるときは記録を直してください。できた文章は必ず先生の目で確認してください。</div>
     </section>
   </aside>`;
   $(".sheet").scrollTop = prevScroll;
@@ -697,11 +718,40 @@ ${memoLines(memos, true)}${refsBlock(refs)}${extra ? `
 担任からのひとこと（参考にする）：${extra}` : ""}`;
 }
 function parseOut(text){
+  // claude.ai から貼りつけた答えには、前おきや ``` や ** が入ることがあるので取りのぞく
+  text = String(text || "").replace(/\r\n/g, "\n").replace(/```[a-z]*\n?/g, "").replace(/\*\*/g, "");
+  const head = text.match(/【(所見|要録)】/);
+  if (head) text = text.slice(head.index + head[0].length);
   let main = text, easy = "";
   const i = text.indexOf("【やさしい日本語】");
   if (i >= 0) { main = text.slice(0, i); easy = text.slice(i + 9); }
   main = main.replace(/^\s*【[^】]{1,10}】\s*/, "").trim();
   return { main, easy: easy.trim() };
+}
+/* AI が使えない画面（GitHub Pages など）：指示文をコピーして claude.ai で使ってもらう */
+async function showManual(prompt){
+  const box = $("#manual"); if (!box) return;
+  box.hidden = false;
+  $("#promptText").value = prompt;
+  $("#pasteIn").value = "";
+  let copied = false;
+  try { await navigator.clipboard.writeText(prompt); copied = true; } catch(e) {}
+  $("#genStatus").textContent = copied
+    ? "指示文をコピーしました。claude.ai に貼りつけて送ってください。"
+    : "指示文を自動でコピーできませんでした。「指示文を見る」をひらいて、コピーしてください。";
+  if (!copied) $("#promptBox").open = true;
+  box.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+function applyPaste(){
+  const p = parseOut($("#pasteIn").value);
+  if (!p.main) { toast("claude.ai の答えを貼りつけてください"); $("#pasteIn").focus(); return; }
+  $("#out").value = p.main;
+  if (p.easy && $("#outEasy")) { $("#outEasy").value = p.easy; $("#easyWrap").hidden = false; }
+  saveDraft(); updateCC(); renderOverview();
+  const segSmall = document.querySelector(`[data-doc="${ui.doc}"] small`); if (segSmall && !segSmall.textContent.includes("済")) segSmall.textContent += "・済";
+  $("#pasteIn").value = ""; $("#manual").hidden = true;
+  $("#genStatus").textContent = "入れました。内容を確かめて、必要なところを直してください。";
+  $("#out").focus();
 }
 async function generate(){
   const sid = ui.openSid, doc = DOCMAP[ui.doc], isY = doc.kind === "y";
@@ -709,8 +759,6 @@ async function generate(){
   const status = $("#genStatus");
   const refs = ($("#useRefs")?.checked) ? refsFor(sid, doc.k) : [];
   if (!memos.length && !refs.length) { status.textContent = "文章に使う記録をひとつ以上チェックしてください。"; return; }
-  const sample = await (window.claude?.use?.("sample")?.catch(() => null) ?? null);
-  if (!sample) { status.textContent = "この画面ではAIの文章づくりが使えません。記録を見ながら、下の欄に直接書くことができます。"; return; }
   const len = readLen(); if (!len) { status.textContent = "文字数は30〜1000字の数字で入れてください。"; $("#genLen").focus(); return; }
   const extra = $("#genExtra").value.trim();
   const easy = !isY && $("#genEasy").checked;
@@ -726,6 +774,9 @@ async function generate(){
     prompt = buildTsuuchiPrompt(doc, memos, len, easy, extra, refs);
   }
   save();
+  // claude.ai の Artifact の中ならそのまま AI を呼ぶ。外なら指示文をコピーして claude.ai で使ってもらう
+  const sample = hasAI() ? await (window.claude.use("sample")?.catch(() => null) ?? null) : null;
+  if (!sample) { showManual(prompt); return; }
   genCtl?.abort(); genCtl = new AbortController();
   const myDoc = doc.k;
   const btn = $("#genBtn"), stop = $("#genStop");
@@ -918,6 +969,8 @@ document.addEventListener("click", e => {
     case "stop": genCtl?.abort(); break;
     case "copyOut": copyText($("#out").value); break;
     case "copyEasy": copyText($("#outEasy").value); break;
+    case "copyPrompt": copyText($("#promptText").value); break;
+    case "applyPaste": applyPaste(); break;
   }
 });
 document.addEventListener("change", e => {
